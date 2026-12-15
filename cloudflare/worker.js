@@ -69,12 +69,15 @@ async function deliver(env, chat, id8, price) {
 async function askAccess(env, msg) {
   const u = msg.from || {};
   const who = [u.first_name, u.last_name].filter(Boolean).join(" ") + (u.username ? ` (@${u.username})` : "");
-  if (!(await env.USERS.get("wait:" + u.id))) {
+  // "seen:" hech qachon o'chirilmaydi: bir odam uchun egaga so'rov faqat bir marta boradi
+  // (KV yangilanishi 1 daqiqagacha kechikadi, shu sababli takror so'rov bo'lmasligi uchun)
+  if (!(await env.USERS.get("seen:" + u.id))) {
+    await env.USERS.put("seen:" + u.id, who);
     await env.USERS.put("wait:" + u.id, who);
     await tg(env, "sendMessage", { chat_id: (env.OWNER_ID || OWNER), text: `👷 ${who} botdan foydalanmoqchi. Ruxsat berasizmi?`,
       reply_markup: { inline_keyboard: [[{ text: "✅ Ruxsat", callback_data: "a|" + u.id }, { text: "❌ Yo'q", callback_data: "r|" + u.id }]] } });
   }
-  return tg(env, "sendMessage", { chat_id: msg.chat.id, text: "So'rovingiz rahbarga yuborildi. Ruxsat berilgach /start bosing." });
+  return tg(env, "sendMessage", { chat_id: msg.chat.id, text: "So'rovingiz rahbarga yuborildi. Ruxsat berilgach 1 daqiqadan keyin /start bosing." });
 }
 
 async function handle(env, upd) {
