@@ -1,0 +1,90 @@
+"""mest.uz dan e'lon qilingan tovarlarni olib, Mini App uchun catalog.json yozadi.
+
+Daraxt mest-agents dagi ishchi/guruh bilan bir xil: turkum → model → brend.
+Faqat standart kutubxona. GitHub Actions har soatda ishga tushiradi.
+"""
+import json
+import re
+import sys
+import urllib.request
+
+BASE = "https://mest.uz"
+TOPICS = [
+    ("Запчасти для рохлей и техники", None),
+    ("Гидравлические тележки (рохли)", r"тележк|рохл"),
+    ("Штабелеры и подъёмные столы", r"штабелер|подъёмный стол|подъемный стол"),
+    ("Крановые весы", r"весы"),
+    ("Лебёдки и тельферы", r"лебёдк|лебедк|тельфер|таль"),
+    ("Станки для гибки арматуры и хомутов", r"гибк|хомут"),
+    ("Станки для резки арматуры", r"резк"),
+    ("Правильно-отрезные станки", r"правильно"),
+    ("Дизельные генераторы", r"дизельн\w* (сварочный )?генератор"),
+    ("Бензиновые генераторы", r"генератор"),
+    ("Мотопомпы", r"мотопомп"),
+    ("Виброплиты и вибротрамбовки", r"виброплит|вибротрамбов"),
+    ("Виброрейки", r"виброрейк"),
+    ("Другое оборудование", r"."),
+]
+OTHER = "Boshqa modellar"
+
+
+def topic(p):
+    if p.get("category") == "parts":
+        return TOPICS[0][0]
+    t = (p.get("title") or "").lower()
+    for name, rx in TOPICS[1:]:
+        if re.search(rx, t):
+            return name
+    return TOPICS[-1][0]
+
+
+def family(title):
+    for m in re.finditer(r"\b([A-Z]{1,4})[- ]?(\d{2,5})", title or ""):
+        if m.group(1) not in ("MEST", "KW", "HP"):
+            return f"{m.group(1)}{m.group(2)}"
+    return "Boshqa"
+
+
+def brand(p):
+    return (p.get("brand") or "").strip() or "Brendsiz"
+
+
+def catalog(items):
+    pub = [p for p in items if (p.get("status") or "published") == "published"]
+    out = []
+    for p in pub:
+        tp = topic(p)
+        same = [x for x in pub if topic(x) == tp]
+        fam = family(p.get("title"))
+        if fam == "Boshqa" or sum(1 for x in same if family(x.get("title")) == fam) < 2:
+            fam = OTHER
+        imgs = p.get("images") or []
+        img = imgs[0] if imgs else ""
+        if img and not img.startswith("http"):
+            img = BASE + img
+        out.append({"id": p["id"], "t": p.get("title") or "", "p": [tp, fam, brand(p)],
+                    "narx": p.get("price") or 0, "img": img})
+    order = {name: i for i, (name, _) in enumerate(TOPICS)}
+    out.sort(key=lambda x: (order.get(x["p"][0], 99), x["p"][1] == OTHER, x["p"][1], x["p"][2], x["t"]))
+    return out
+
+
+def main(src=None):
+    if src:
+        data = json.load(open(src, encoding="utf-8"))
+    else:
+        req = urllib.request.Request(BASE + "/api/market", headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36",
+            "Accept": "application/json"})
+        data = json.load(urllib.request.urlopen(req, timeout=60))
+    items = data["products"] if isinstance(data, dict) else data
+    cat = catalog(items)
+    if not cat:
+        sys.exit("Katalog bo'sh chiqdi, eski catalog.json saqlanadi.")
+    with open("catalog.json", "w", encoding="utf-8") as f:
+        json.dump(cat, f, ensure_ascii=False, separators=(",", ":"))
+    print(len(cat), "ta tovar yozildi")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else None)
