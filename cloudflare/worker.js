@@ -1,8 +1,15 @@
 // MEST.UZ Tayyor post boti — Cloudflare Worker (bepul, 24 soat ishlaydi).
-// Sozlamalar (Settings → Variables): BOT_TOKEN (secret), OWNER_ID, WEBHOOK_SECRET (secret)
-// KV namespace binding: USERS  (ruxsat berilgan ishchilar)
+// Sozlamalar: faqat BOT_TOKEN (Secret). KV namespace binding: USERS (ruxsat berilgan ishchilar).
+// Webhook'ni ulash: brauzerda https://<worker-manzili>/ulash ni bir marta oching.
 const SITE = "https://xudoyqulovbaxrom54-boop.github.io/mest-katalog/";
+const OWNER = "6925175367";
 let cache = { t: 0, posts: null };
+
+// Telegram'dan kelgan so'rovni tekshirish uchun kalit tokendan hosil qilinadi (alohida kiritish shart emas)
+async function hookSecret(env) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mest-hook:" + env.BOT_TOKEN));
+  return [...new Uint8Array(h)].slice(0, 24).map(b => b.toString(16).padStart(2, "0")).join("");
+}
 
 async function posts() {
   if (!cache.posts || Date.now() - cache.t > 10 * 60 * 1000) {
@@ -24,7 +31,7 @@ const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const keyboard = () => ({ keyboard: [[{ text: "📦 Katalog", web_app: { url: SITE } }]], resize_keyboard: true, is_persistent: true });
 
 async function allowed(env, uid) {
-  return String(uid) === String(env.OWNER_ID) || (await env.USERS.get("ok:" + uid)) !== null;
+  return String(uid) === String((env.OWNER_ID || OWNER)) || (await env.USERS.get("ok:" + uid)) !== null;
 }
 
 async function sendPost(env, chat, item, price) {
@@ -64,7 +71,7 @@ async function askAccess(env, msg) {
   const who = [u.first_name, u.last_name].filter(Boolean).join(" ") + (u.username ? ` (@${u.username})` : "");
   if (!(await env.USERS.get("wait:" + u.id))) {
     await env.USERS.put("wait:" + u.id, who);
-    await tg(env, "sendMessage", { chat_id: env.OWNER_ID, text: `👷 ${who} botdan foydalanmoqchi. Ruxsat berasizmi?`,
+    await tg(env, "sendMessage", { chat_id: (env.OWNER_ID || OWNER), text: `👷 ${who} botdan foydalanmoqchi. Ruxsat berasizmi?`,
       reply_markup: { inline_keyboard: [[{ text: "✅ Ruxsat", callback_data: "a|" + u.id }, { text: "❌ Yo'q", callback_data: "r|" + u.id }]] } });
   }
   return tg(env, "sendMessage", { chat_id: msg.chat.id, text: "So'rovingiz rahbarga yuborildi. Ruxsat berilgach /start bosing." });
@@ -74,7 +81,7 @@ async function handle(env, upd) {
   if (upd.callback_query) {
     const q = upd.callback_query;
     await tg(env, "answerCallbackQuery", { callback_query_id: q.id });
-    if (String(q.from.id) !== String(env.OWNER_ID)) return;
+    if (String(q.from.id) !== String((env.OWNER_ID || OWNER))) return;
     const [act, uid] = (q.data || "").split("|");
     const who = (await env.USERS.get("wait:" + uid)) || uid;
     await env.USERS.delete("wait:" + uid);
@@ -102,8 +109,16 @@ async function handle(env, upd) {
 
 export default {
   async fetch(req, env) {
-    if (req.method !== "POST") return new Response("MEST.UZ Tayyor post boti ishlayapti");
-    if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("no", { status: 403 });
+    const url = new URL(req.url);
+    if (!env.BOT_TOKEN) return new Response("BOT_TOKEN hali kiritilmagan");
+    if (req.method !== "POST" && url.pathname === "/ulash") {
+      const r = await tg(env, "setWebhook", { url: url.origin + "/", secret_token: await hookSecret(env),
+        allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
+      return new Response(r.ok ? "✅ Bot ulandi. Endi Telegram'da /start bosing." : "❌ " + r.description,
+        { headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+    if (req.method !== "POST") return new Response("MEST.UZ Tayyor post boti ishlayapti", { headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== (await hookSecret(env))) return new Response("no", { status: 403 });
     try { await handle(env, await req.json()); } catch (e) { console.log("xato", e && e.stack); }
     return new Response("ok");
   },
