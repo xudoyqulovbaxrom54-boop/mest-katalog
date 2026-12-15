@@ -3,6 +3,7 @@
 Daraxt mest-agents dagi ishchi/guruh bilan bir xil: turkum → model → brend.
 Faqat standart kutubxona. GitHub Actions har soatda ishga tushiradi.
 """
+import html
 import json
 import re
 import sys
@@ -49,6 +50,63 @@ def brand(p):
     return (p.get("brand") or "").strip() or "Brendsiz"
 
 
+_TR = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+    ["a","b","v","g","d","e","yo","zh","z","i","y","k","l","m","n","o","p","r","s","t",
+     "u","f","kh","ts","ch","sh","shch","","y","","e","yu","ya"]))
+
+
+def product_url(p):
+    s = "".join(_TR.get(ch, ch) for ch in (p.get("title") or "").lower())
+    return f"{BASE}/product/{re.sub(r'[^a-z0-9]+', '-', s).strip('-')}-{str(p.get('id', ''))[:8]}"
+
+
+def _esc(s):
+    return html.escape(str(s or "").strip())
+
+
+def _visible(h):
+    return len(html.unescape(re.sub(r"<[^>]+>", "", h)))
+
+
+def caption(p, limit=990):
+    """mest-agents guruh.caption_for bilan bir xil, lekin narxsiz: bot narx qatorini o'zi qo'shadi."""
+    head = f"<b>{_esc(p.get('title'))}</b>"
+    desc = (p.get("description") or "").strip()
+    sents = re.split(r"(?<=[.!?])\s+", desc) if desc else []
+    specs = [f"• {_esc(k)}: {_esc(v)}" for k, v in (p.get("specs") or {}).items() if str(v).strip()]
+    link = f'<a href="{_esc(product_url(p))}">Смотреть на MEST.UZ</a>'
+
+    def build(ns, nspec):
+        parts = [head]
+        if ns:
+            d = " ".join(sents[:ns]) + (" …" if ns < len(sents) else "")
+            parts.append(_esc(d))
+        if nspec:
+            parts.append("\n".join(["<b>Характеристики:</b>"] + specs[:nspec]))
+        parts.append(link)
+        return "\n\n".join(parts)
+
+    ns, nspec = len(sents), len(specs)
+    text = build(ns, nspec)
+    while _visible(text) > limit and ns > 1:
+        ns -= 1; text = build(ns, nspec)
+    while _visible(text) > limit and nspec > 0:
+        nspec -= 1; text = build(ns, nspec)
+    while _visible(text) > limit and ns > 0:
+        ns -= 1; text = build(ns, nspec)
+    return text
+
+
+def posts(items):
+    out = {}
+    for p in items:
+        if (p.get("status") or "published") != "published":
+            continue
+        imgs = [(i if i.startswith("http") else BASE + i) for i in (p.get("images") or [])[:10]]
+        out[p["id"][:8]] = {"id": p["id"], "cap": caption(p), "imgs": imgs}
+    return out
+
+
 def catalog(items):
     pub = [p for p in items if (p.get("status") or "published") == "published"]
     out = []
@@ -83,6 +141,8 @@ def main(src=None):
         sys.exit("Katalog bo'sh chiqdi, eski catalog.json saqlanadi.")
     with open("catalog.json", "w", encoding="utf-8") as f:
         json.dump(cat, f, ensure_ascii=False, separators=(",", ":"))
+    with open("posts.json", "w", encoding="utf-8") as f:
+        json.dump(posts(items), f, ensure_ascii=False, separators=(",", ":"))
     print(len(cat), "ta tovar yozildi")
 
 
