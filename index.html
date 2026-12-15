@@ -123,7 +123,7 @@ function renderCard() {
     <div class="pr">Saytdagi narx: ${fmt(p.narx) || "—"}</div>
     <label>Mijozga aytiladigan narx (so'm)</label>
     <input class="price" id="price" inputmode="numeric" placeholder="12 500 000" value="">
-    ${tg && tg.initData ? "" : '<button class="btn" id="go" disabled>Post tayyorlash</button>'}
+    ${tg && tg.initData ? "" : '<button class="btn" id="go" disabled>📤 Botga yuborish</button>'}
     <div id="msg"></div></div>`;
   const go = $("#go");
   if (go) go.onclick = send;
@@ -140,19 +140,19 @@ function toggleMain() {
   ok ? tg.MainButton.show() : tg.MainButton.hide();
 }
 
+const BOT = "mestuz_tayyor_post_bot";
 function send() {
   const narx = $("#price").value.replace(/\D/g, "");
   if (!narx) return;
-  if (!tg || !tg.initData) {
-    $("#msg").innerHTML = '<div class="msg">Bu sahifani Telegram\'dagi bot ichidan oching.</div>';
-    return;
+  // Bot ichidagi «📦 Katalog» tugmasidan ochilgan bo'lsa — to'g'ridan-to'g'ri botga yuboriladi
+  if (tg && tg.initData && !(tg.initDataUnsafe && tg.initDataUnsafe.query_id)) {
+    tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success");
+    return tg.sendData(JSON.stringify({id: chosen.id, narx: Number(narx)}));
   }
-  if (tg.initDataUnsafe && tg.initDataUnsafe.query_id) {
-    $("#msg").innerHTML = '<div class="msg">❌ Sahifani bot chatidagi pastki «📦 Katalog» tugmasi orqali oching.</div>';
-    return;
-  }
-  tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success");
-  tg.sendData(JSON.stringify({id: chosen.id, narx: Number(narx)}));
+  // Brauzerdan: bot tovar va narx bilan ochiladi, «Start» bosilsa post keladi
+  const link = "https://t.me/" + BOT + "?start=p_" + chosen.id.slice(0, 8) + "_" + narx;
+  $("#msg").innerHTML = '<div class="msg">Telegram ochilyapti. Botda <b>«Start»</b> (yoki «Запустить») tugmasini bosing, post keladi.</div>';
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(link); else location.href = link;
 }
 
 if (tg) {
