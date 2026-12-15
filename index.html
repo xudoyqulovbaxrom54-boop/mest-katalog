@@ -31,6 +31,7 @@
   .row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 14px 18px; cursor: pointer; }
   .row + .row { border-top: 1px solid var(--hair); }
   .row:active { background: var(--parch); }
+  .row .ic { display: none; }
   .row .nm { font-weight: 600; letter-spacing: -0.374px; line-height: 1.24; }
   .row .n { margin-left: auto; color: var(--muted); font-size: 14px; letter-spacing: -0.224px; white-space: nowrap; }
   .row .n::after { content: "›"; margin-left: 8px; font-size: 20px; line-height: 0; color: var(--muted); }
@@ -93,6 +94,10 @@ function level(items, path) {
   return {names, cur, lv: 3, opts: null};
 }
 
+const ICON = {"Запчасти для рохлей и техники":"🔩","Гидравлические тележки (рохли)":"🛒","Штабелеры и подъёмные столы":"🏗️",
+  "Крановые весы":"⚖️","Лебёдки и тельферы":"🪝","Станки для гибки арматуры и хомутов":"〰️","Станки для резки арматуры":"✂️",
+  "Правильно-отрезные станки":"📏","Дизельные генераторы":"🛢️","Бензиновые генераторы":"⚡","Мотопомпы":"💧",
+  "Виброплиты и вибротрамбовки":"🧱","Виброрейки":"📐"};
 function render() {
   const q = $("#q").value.trim().toLowerCase();
   const main = $("#main");
@@ -110,7 +115,7 @@ function render() {
   if (L.opts) {
     main.innerHTML = head + '<div class="list">' + L.opts.map(o => {
       const n = L.cur.filter(p => p.p[L.lv] === o).length;
-      return `<div class="row" data-o="${esc(o)}"><span class="nm">${esc(o)}</span><span class="n">${n}</span></div>`;
+      return `<div class="row" data-o="${esc(o)}"><span class="ic">${ICON[o] || "📦"}</span><span class="nm">${esc(o)}</span><span class="n">${n}</span></div>`;
     }).join("") + "</div>";
     main.querySelectorAll("[data-o]").forEach(el => el.onclick = () => { path.push(el.dataset.o); render(); scrollTo(0, 0); });
   } else {
