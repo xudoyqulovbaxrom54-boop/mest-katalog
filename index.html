@@ -27,10 +27,10 @@
   .empty { text-align: center; margin-top: 64px; }
 
   body { background: linear-gradient(160deg, #1e3cff 0%, #6a2cff 55%, #b02cff 100%) fixed; color: #fff; min-height: 100vh; }
-  header { background: #ffc400; padding: 14px 16px 16px; border-bottom: 4px solid #141414; color: #141414; }
-  .brand { font-weight: 900; font-size: 22px; text-transform: uppercase; letter-spacing: 1px; } .brand span { color: #141414 !important; font-weight: 500 !important; text-transform: none; }
-  .crumb { font-size: 13px; color: #3a3000; margin-top: 2px; } .crumb b { font-weight: 800; color: #141414; }
-  input.search { width: 100%; margin-top: 10px; height: 46px; border: 3px solid #141414; border-radius: 0; background: #fff; padding: 0 14px; font-size: 15px; font-weight: 600; }
+  header { background: rgba(20,10,80,.35); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 14px 16px 16px; border-bottom: 4px solid rgba(255,255,255,.9); color: #fff; }
+  .brand { font-weight: 900; font-size: 22px; text-transform: uppercase; letter-spacing: 1px; } .brand span { color: rgba(255,255,255,.75) !important; font-weight: 500 !important; text-transform: none; }
+  .crumb { font-size: 13px; color: rgba(255,255,255,.75); margin-top: 2px; } .crumb b { font-weight: 800; color: #fff; }
+  input.search { width: 100%; margin-top: 10px; height: 46px; border: 3px solid #fff; border-radius: 0; background: rgba(255,255,255,.15); color: #fff; padding: 0 14px; font-size: 15px; font-weight: 600; } input.search::placeholder { color: rgba(255,255,255,.7); }
   h1 { font-size: 30px; font-weight: 800; margin: 6px 4px 16px; }
   .list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .row { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 108px; }
@@ -59,7 +59,7 @@ const tg = window.Telegram && Telegram.WebApp;
 if (tg) {
   tg.ready(); tg.expand();
   
-  try { const bg = "#ffc400"; tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
+  try { const bg = "#1e3cff"; tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
   tg.MainButton.setParams({color: "#ffffff", text_color: "#4b2cff"});
 }
 let ALL = [], path = [], chosen = null;
