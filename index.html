@@ -41,6 +41,9 @@
   .card { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 24px; padding: 16px; }
   .card .hero { background: #fff; border-radius: 18px; padding: 16px; } .card h2 { font-size: 22px; font-weight: 800; margin: 14px 0 6px; } .card .pr { color: rgba(255,255,255,.8); }
   label { font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
+  label.nonarx { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 14px 0 0; cursor: pointer; }
+  label.nonarx input { width: 22px; height: 22px; accent-color: #fff; }
+  input.price:disabled { opacity: .4; }
   input.price { height: 56px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.18); color: #fff; font-size: 24px; font-weight: 800; padding: 0 22px; }
   input.price::placeholder { color: rgba(255,255,255,.55); }
   .btn { margin-top: 14px; height: 54px; border-radius: 9999px; background: #fff; color: #4b2cff; font-size: 17px; font-weight: 800; }
@@ -123,26 +126,35 @@ function renderCard() {
     <div class="pr">Saytdagi narx: ${fmt(p.narx) || "—"}</div>
     <label>Mijozga aytiladigan narx (so'm)</label>
     <input class="price" id="price" inputmode="numeric" placeholder="12 500 000" value="">
+    <label class="nonarx"><input type="checkbox" id="nonarx"> Narx qo'ymayman (postda narx yozilmaydi)</label>
     ${tg && tg.initData ? "" : '<button class="btn" id="go" disabled>📤 Botga yuborish</button>'}
     <div id="msg"></div></div>`;
   const go = $("#go");
   if (go) go.onclick = send;
-  const inp = $("#price");
-  inp.oninput = () => { const d = inp.value.replace(/\D/g, ""); inp.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, " "); toggleMain(); if (go) go.disabled = !d; };
+  const inp = $("#price"), no = $("#nonarx");
+  const upd = () => { toggleMain(); if (go) go.disabled = !ready(); };
+  inp.oninput = () => { const d = inp.value.replace(/\D/g, ""); inp.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, " "); upd(); };
+  no.onchange = () => { inp.disabled = no.checked; if (no.checked) inp.value = ""; else inp.focus(); upd(); };
   inp.focus();
-  toggleMain();
+  upd();
 }
+
+// tanlangan narx: raqam, "0" = narxsiz, "" = hali tayyor emas
+function priceValue() {
+  if ($("#nonarx") && $("#nonarx").checked) return "0";
+  return $("#price") ? $("#price").value.replace(/\D/g, "") : "";
+}
+const ready = () => !!(chosen && priceValue());
 
 function toggleMain() {
   if (!tg) return;
-  const ok = chosen && $("#price") && $("#price").value.replace(/\D/g, "").length > 0;
   tg.MainButton.setText("Post tayyorlash");
-  ok ? tg.MainButton.show() : tg.MainButton.hide();
+  ready() ? tg.MainButton.show() : tg.MainButton.hide();
 }
 
 const BOT = "mestuz_tayyor_post_bot";
 function send() {
-  const narx = $("#price").value.replace(/\D/g, "");
+  const narx = priceValue();
   if (!narx) return;
   // Bot ichidagi «📦 Katalog» tugmasidan ochilgan bo'lsa — to'g'ridan-to'g'ri botga yuboriladi
   if (tg && tg.initData && !(tg.initDataUnsafe && tg.initDataUnsafe.query_id)) {
