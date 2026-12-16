@@ -115,6 +115,20 @@
   #cart { animation: slideUp .35s cubic-bezier(.2,.8,.2,1); }
   #modal { animation: fade .2s both; } #modal .box { animation: sheet .3s cubic-bezier(.2,.8,.2,1) both; }
   .toast { animation: pop .25s cubic-bezier(.2,.8,.2,1) both; }
+
+  /* ---------- shisha (glass) katalog tugmalari ---------- */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(260px 260px at 12% 45%, rgba(30,60,255,.35), transparent 70%),
+                radial-gradient(300px 300px at 90% 62%, rgba(160,44,255,.30), transparent 70%),
+                radial-gradient(240px 240px at 30% 92%, rgba(0,170,255,.28), transparent 70%); }
+  .row { background: rgba(255,255,255,.45) !important; background-size: auto !important;
+    backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255,255,255,.85) !important; color: #16133a !important;
+    box-shadow: 0 8px 24px rgba(30,40,120,.12), inset 0 1px 0 rgba(255,255,255,.9) !important; }
+  .row:hover { background: rgba(255,255,255,.62) !important; box-shadow: 0 12px 30px rgba(30,60,255,.22), inset 0 1px 0 #fff !important; }
+  .row .ic { background: linear-gradient(135deg, rgba(30,60,255,.16), rgba(138,44,255,.16)) !important; border: 1px solid rgba(255,255,255,.9); }
+  .row .n { color: #5a5f86 !important; }
+  .row::after { background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent) !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -150,7 +164,7 @@ function level(items, path) {
 }
 
 const ICON = {"Запчасти для рохлей и техники": "uix:bolt-and-nut", "Гидравлические тележки (рохли)": "iconoven:pallet-jack", "Штабелеры и подъёмные столы": "uix:forklift", "Крановые весы": "mdi:weight-kilogram", "Лебёдки и тельферы": "uix:pulley-block", "Станки для гибки арматуры и хомутов": "hugeicons:bend-tool", "Станки для резки арматуры": "iconoven:bolt-cutter", "Правильно-отрезные станки": "iconoven:rebar", "Дизельные генераторы": "uix:diesel-generator", "Бензиновые генераторы": "energy-icons:generator-48", "Мотопомпы": "material-symbols:water-pump", "Виброплиты и вибротрамбовки": "uix:concrete-finisher", "Виброрейки": "tabler:trowel"};
-const icon = o => `<img alt="" src="https://api.iconify.design/${(ICON[o] || "mdi:package-variant-closed").replace(":", "/")}.svg?color=%23ffffff">`;
+const icon = o => `<img alt="" src="https://api.iconify.design/${(ICON[o] || "mdi:package-variant-closed").replace(":", "/")}.svg?color=%231e3cff">`;
 function render() {
   const q = $("#q").value.trim().toLowerCase();
   const main = $("#main");
