@@ -97,7 +97,8 @@ def caption(p, limit=990):
     return text
 
 
-SKIP = re.compile(r"артикул|модель|бренд|производител|страна|цвет|комплектац|упаковк|по каталогу|гарантия|сертификат|тип\b", re.I)
+SKIP = re.compile(r"артикул|модель|бренд|производител|страна|цвет|упаковк|сертификат", re.I)
+LOW = re.compile(r"комплектац|по каталогу|гарантия|тип\b", re.I)
 PRIO = [r"грузоподъ[её]мн", r"мощност", r"напряжени", r"диаметр|арматур|ø", r"высот[аы] подъ[её]м", r"производительн|подач",
         r"объ[её]м|ёмкост|емкост", r"скорост", r"длин|ширин|габарит|размер", r"вес|масс"]
 
@@ -106,6 +107,8 @@ def top_specs(p, n=4):
     """4 ta eng muhim xarakteristika: yuk ko'tarish, quvvat, kuchlanish, diametr... (artikul, model, kafolat emas)."""
     rows = [(k, str(v).strip()) for k, v in (p.get("specs") or {}).items() if str(v).strip() and not SKIP.search(k)]
     def rank(kv):
+        if LOW.search(kv[0]):
+            return len(PRIO) + 1
         for i, rx in enumerate(PRIO):
             if re.search(rx, kv[0], re.I):
                 return i
