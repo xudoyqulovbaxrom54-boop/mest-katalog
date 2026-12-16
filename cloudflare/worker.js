@@ -59,6 +59,61 @@ async function sendPost(env, chat, item, price) {
   return tg(env, "sendMediaGroup", null, form);
 }
 
+// Bir nechta tovar: har biri — nomi va 4 ta asosiy xarakteristika; narx alohida yoki jami
+function multiCaption(list, alohida, nspec) {
+  const parts = list.map(({ item, narx }, i) => {
+    const lines = [`<b>${i + 1}. ${esc(item.t)}</b>`, ...(item.top || []).slice(0, nspec).map(x => "• " + esc(x))];
+    if (alohida && narx) lines.push("💰 " + esc(fmt(narx)));
+    return lines.join("\n");
+  });
+  const jami = list.reduce((a, x) => a + (x.narx || 0), 0);
+  if (!alohida && jami) parts.push("💰 <b>Jami: " + esc(fmt(jami)) + "</b>");
+  parts.push('<a href="https://mest.uz">MEST.UZ</a>');
+  return parts.join("\n\n");
+}
+const visible = h => h.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot);/g, "x").length;
+
+async function deliverMany(env, chat, wanted, alohida) {
+  const all = await posts();
+  const list = wanted.map(w => ({ item: all[w.id8], narx: w.narx })).filter(x => x.item).slice(0, 10);
+  if (!list.length) return tg(env, "sendMessage", { chat_id: chat, text: "Tovarlar topilmadi, katalogdan qaytadan tanlang." });
+  if (list.length === 1) return deliver(env, chat, wanted[0].id8, list[0].narx);
+  let cap = "", n = 4;
+  for (; n >= 0; n--) { cap = multiCaption(list, alohida, n); if (visible(cap) <= 1024) break; }
+  const long = visible(cap) > 1024;
+  if (long) cap = multiCaption(list, alohida, 4);
+  const form = new FormData();
+  form.append("chat_id", String(chat));
+  const media = [];
+  for (const [k, x] of list.entries()) {
+    try {
+      const r = await fetch(x.item.imgs[0]);
+      if (!r.ok) continue;
+      form.append("p" + k, new Blob([await r.arrayBuffer()], { type: "image/jpeg" }), k + ".jpg");
+      media.push({ type: "photo", media: "attach://p" + k });
+    } catch (e) { /* rasm yuklanmadi */ }
+  }
+  if (media.length >= 2) {
+    if (!long) Object.assign(media[0], { caption: cap, parse_mode: "HTML" });
+    form.append("media", JSON.stringify(media));
+    await tg(env, "sendMediaGroup", null, form);
+  } else if (media.length === 1) {
+    form.append("photo", form.get(media[0].media.slice(9))); form.delete(media[0].media.slice(9));
+    if (!long) { form.append("caption", cap); form.append("parse_mode", "HTML"); }
+    await tg(env, "sendPhoto", null, form);
+  }
+  if (long || !media.length) await tg(env, "sendMessage", { chat_id: chat, text: cap, parse_mode: "HTML", disable_web_page_preview: true });
+  return tg(env, "sendMessage", { chat_id: chat, text: "✅ Tayyor. Postni mijozga yuborishingiz mumkin.", reply_markup: keyboard() });
+}
+
+// "ma_826fec30a1b2-1feb99190" → alohida (a) yoki jami (j); har tovar: id8 + narx (36-lik sanoqda)
+function parseMany(code) {
+  const m = code.match(/^m([aj])_([0-9a-z-]+)$/i);
+  if (!m) return null;
+  const wanted = m[2].split("-").filter(Boolean).map(x => ({ id8: x.slice(0, 8).toLowerCase(), narx: parseInt(x.slice(8) || "0", 36) || 0 }));
+  return { alohida: m[1] === "a", wanted };
+}
+
 async function deliver(env, chat, id8, price) {
   const item = (await posts())[id8];
   if (!item) return tg(env, "sendMessage", { chat_id: chat, text: "Tovar topilmadi, katalogdan qaytadan tanlang." });
@@ -101,11 +156,21 @@ async function handle(env, upd) {
   if (msg.web_app_data) {
     let d = {};
     try { d = JSON.parse(msg.web_app_data.data); } catch (e) {}
+    if (Array.isArray(d.items)) return deliverMany(env, msg.chat.id,
+      d.items.map(x => ({ id8: String(x.id || "").slice(0, 8), narx: Number(x.narx) || 0 })), !!d.alohida);
     return deliver(env, msg.chat.id, String(d.id || "").slice(0, 8), Number(d.narx) || 0);
   }
   const text = (msg.text || "").trim();
   const m = text.match(/^\/start\s+p_([0-9a-f]{8})_(\d{1,12})$/i);
   if (m) return deliver(env, msg.chat.id, m[1].toLowerCase(), Number(m[2]));
+  const sm = text.match(/^\/start\s+(m[aj]_[0-9a-z-]+|s_[0-9a-z]{6,12})$/i);
+  if (sm) {
+    let code = sm[1];
+    if (code.startsWith("s_")) code = (await env.USERS.get("savat:" + code.slice(2), { cacheTtl: 60 })) || "";
+    const many = parseMany(code);
+    if (!many) return tg(env, "sendMessage", { chat_id: msg.chat.id, text: "Savat topilmadi yoki eskirgan, katalogdan qaytadan tanlang." });
+    return deliverMany(env, msg.chat.id, many.wanted, many.alohida);
+  }
   return tg(env, "sendMessage", { chat_id: msg.chat.id, reply_markup: keyboard(),
     text: "Pastdagi «📦 Katalog» tugmasini bosing: tovar tanlab, narx yozasiz va bot tayyor post yuboradi." });
 }
@@ -119,6 +184,16 @@ export default {
         allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
       return new Response(r.ok ? "✅ Bot ulandi. Endi Telegram'da /start bosing." : "❌ " + r.description,
         { headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+    const cors = { "Access-Control-Allow-Origin": "https://xudoyqulovbaxrom54-boop.github.io", "Access-Control-Allow-Headers": "content-type" };
+    if (url.pathname === "/savat" && req.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (url.pathname === "/savat" && req.method === "POST") {
+      const b = await req.json().catch(() => ({}));
+      const code = String(b.kod || "");
+      if (!parseMany(code) || code.length > 400) return new Response("{}", { status: 400, headers: cors });
+      const id = [...crypto.getRandomValues(new Uint8Array(6))].map(x => (x % 36).toString(36)).join("") + Date.now().toString(36).slice(-3);
+      await env.USERS.put("savat:" + id, code, { expirationTtl: 86400 });
+      return new Response(JSON.stringify({ id }), { headers: { ...cors, "content-type": "application/json" } });
     }
     if (req.method !== "POST") return new Response("MEST.UZ Tayyor post boti ishlayapti", { headers: { "content-type": "text/plain; charset=utf-8" } });
     if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== (await hookSecret(env))) return new Response("no", { status: 403 });

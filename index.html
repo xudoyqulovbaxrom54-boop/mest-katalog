@@ -48,6 +48,21 @@
   input.price::placeholder { color: rgba(255,255,255,.55); }
   .btn { margin-top: 14px; height: 54px; border-radius: 9999px; background: #fff; color: #4b2cff; font-size: 17px; font-weight: 800; }
   .msg { margin-top: 12px; padding: 12px; border-radius: 16px; background: rgba(0,0,0,.2); } .empty { color: rgba(255,255,255,.8); }
+
+  .acts { display: flex; gap: 10px; margin-top: 16px; } .acts .btn { margin-top: 0; flex: 1; } .acts .plus { flex: 0 0 64px; font-size: 22px; background: rgba(255,255,255,.22); color: #fff; border: 1px solid rgba(255,255,255,.5); }
+  .hint { font-size: 12px; color: rgba(255,255,255,.75); margin-top: 8px; }
+  #cart { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 5; display: none; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 9999px; background: rgba(20,10,80,.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+  #cart span { flex: 1; font-size: 15px; } #cart button { border: 0; border-radius: 9999px; padding: 10px 14px; font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer; }
+  #cartOpen { background: rgba(255,255,255,.2); color: #fff; } #cartGo { background: #fff; color: #4b2cff; }
+  #modal { position: fixed; inset: 0; z-index: 10; background: rgba(10,5,40,.55); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+  #modal .box { width: 100%; max-width: 520px; background: #fff; color: #16133a; border-radius: 24px; padding: 20px; max-height: 85vh; overflow: auto; }
+  #modal h3 { margin: 0 0 10px; font-size: 20px; } #modal p { margin: 0; color: #4a4670; line-height: 1.45; }
+  #modal .mb { display: flex; gap: 10px; margin-top: 18px; } #modal .mb button { flex: 1; height: 50px; border: 0; border-radius: 9999px; font-weight: 700; font-size: 16px; font-family: inherit; cursor: pointer; background: #ecebff; color: #4b2cff; }
+  #modal .mb button:last-child { background: linear-gradient(135deg, #1e3cff, #8a2cff); color: #fff; }
+  .clist .ci { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eee; } .ci img { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; background: #f4f4f8; }
+  .ci .tt { font-size: 14px; font-weight: 600; } .ci .pr { font-size: 13px; color: #6a6690; } .ci button { margin-left: auto; border: 0; background: #ffe8ec; color: #d0103a; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; }
+  .toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 20; background: #16133a; color: #fff; padding: 10px 16px; border-radius: 9999px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  main { padding-bottom: 110px !important; }
 </style>
 </head>
 <body>
@@ -63,7 +78,6 @@ if (tg) {
   tg.ready(); tg.expand();
   
   try { const bg = "#1e3cff"; tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
-  tg.MainButton.setParams({color: "#ffffff", text_color: "#4b2cff"});
 }
 let ALL = [], path = [], chosen = null;
 const $ = s => document.querySelector(s);
@@ -88,6 +102,7 @@ function render() {
   const q = $("#q").value.trim().toLowerCase();
   const main = $("#main");
   if (tg) { tg.BackButton[path.length || chosen ? "show" : "hide"](); }
+  cartBar();
   if (chosen) return renderCard();
   if (q) {
     const found = ALL.filter(p => p.t.toLowerCase().includes(q));
@@ -121,22 +136,82 @@ function bindItems(list) {
 
 function renderCard() {
   const p = chosen;
+  const inCart = SAVAT.find(x => x.id === p.id);
   $("#crumb").innerHTML = "<b>Narx yozing</b>";
   $("#main").innerHTML = `<div class="card"><div class="hero"><img src="${esc(p.img)}" alt=""></div><h2>${esc(p.t)}</h2>
     <div class="pr">Saytdagi narx: ${fmt(p.narx) || "—"}</div>
     <label>Mijozga aytiladigan narx (so'm)</label>
-    <input class="price" id="price" inputmode="numeric" placeholder="12 500 000" value="">
-    <label class="nonarx"><input type="checkbox" id="nonarx"> Narx qo'ymayman (postda narx yozilmaydi)</label>
-    ${tg && tg.initData ? "" : '<button class="btn" id="go" disabled>📤 Botga yuborish</button>'}
+    <input class="price" id="price" inputmode="numeric" placeholder="12 500 000" value="${inCart && inCart.narx !== "0" ? inCart.narx.replace(/\B(?=(\d{3})+(?!\d))/g, " ") : ""}">
+    <label class="nonarx"><input type="checkbox" id="nonarx" ${inCart && inCart.narx === "0" ? "checked" : ""}> Narx qo'ymayman (postda narx yozilmaydi)</label>
+    <div class="acts"><button class="btn plus" id="plus" title="Yana tovar qo'shish">➕</button>
+      <button class="btn" id="go">📤 Post tayyorlash</button></div>
+    <div class="hint">➕ — bu tovarni savatga qo'shib, yana boshqa tovar tanlash</div>
     <div id="msg"></div></div>`;
-  const go = $("#go");
-  if (go) go.onclick = send;
   const inp = $("#price"), no = $("#nonarx");
-  const upd = () => { toggleMain(); if (go) go.disabled = !ready(); };
+  inp.disabled = no.checked;
+  const upd = () => { $("#go").disabled = $("#plus").disabled = !priceValue(); };
   inp.oninput = () => { const d = inp.value.replace(/\D/g, ""); inp.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, " "); upd(); };
   no.onchange = () => { inp.disabled = no.checked; if (no.checked) inp.value = ""; else inp.focus(); upd(); };
-  inp.focus();
+  $("#plus").onclick = () => { if (!addCurrent()) return; chosen = null; $("#q").value = ""; render(); scrollTo(0, 0); toast("✅ Savatga qo'shildi. Endi keyingi tovarni tanlang."); };
+  $("#go").onclick = () => { if (addCurrent()) startSend(); };
+  if (!inCart) inp.focus();
   upd();
+}
+
+// ---------- savat ----------
+let SAVAT = [];
+const MAX = 10;
+function addCurrent() {
+  const narx = priceValue();
+  if (!chosen || !narx) return false;
+  const old = SAVAT.find(x => x.id === chosen.id);
+  if (old) old.narx = narx;
+  else {
+    if (SAVAT.length >= MAX) { toast("Bitta postga ko'pi bilan " + MAX + " ta tovar sig'adi."); return false; }
+    SAVAT.push({id: chosen.id, t: chosen.t, img: chosen.img, narx});
+  }
+  cartBar();
+  return true;
+}
+function cartBar() {
+  let bar = $("#cart");
+  if (!bar) { bar = document.createElement("div"); bar.id = "cart"; document.body.appendChild(bar); }
+  if (!SAVAT.length || chosen) { bar.style.display = "none"; return; }
+  bar.style.display = "flex";
+  bar.innerHTML = `<span>🧺 <b>${SAVAT.length} ta tovar</b></span><button id="cartOpen">Ko'rish</button><button id="cartGo">📤 Post tayyorlash</button>`;
+  $("#cartOpen").onclick = showCart;
+  $("#cartGo").onclick = startSend;
+}
+function showCart() {
+  const rows = SAVAT.map((x, i) => `<div class="ci"><img src="${esc(x.img)}" alt=""><div><div class="tt">${i + 1}. ${esc(x.t)}</div>
+    <div class="pr">${x.narx === "0" ? "narxsiz" : fmt(x.narx)}</div></div><button data-del="${i}">✕</button></div>`).join("");
+  modal(`<h3>🧺 Savat — ${SAVAT.length} ta tovar</h3><div class="clist">${rows}</div>`,
+    [["➕ Yana qo'shish", () => {}], ["📤 Post tayyorlash", startSend]]);
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { SAVAT.splice(+b.dataset.del, 1); closeModal(); cartBar(); if (SAVAT.length) showCart(); });
+}
+function startSend() {
+  if (!SAVAT.length) return;
+  if (SAVAT.length === 1) return send(SAVAT, true);
+  if (SAVAT.every(x => x.narx === "0")) return send(SAVAT, true);
+  modal(`<h3>Narxni qanday yozay?</h3><p>Har bir tovarning narxini <b>alohida</b> yozaymi?<br><br>
+    «Yo'q» desangiz, hammasi qo'shilib, faqat <b>umumiy narx</b> yoziladi:
+    <b>${fmt(SAVAT.reduce((a, x) => a + Number(x.narx), 0))}</b></p>`,
+    [["Ha, alohida", () => send(SAVAT, true)], ["Yo'q, umumiy", () => send(SAVAT, false)]]);
+}
+
+// ---------- oyna va xabar ----------
+function modal(html, buttons) {
+  closeModal();
+  const m = document.createElement("div"); m.id = "modal";
+  m.innerHTML = `<div class="box">${html}<div class="mb">${buttons.map((b, i) => `<button data-b="${i}">${b[0]}</button>`).join("")}</div></div>`;
+  m.onclick = e => { if (e.target === m) closeModal(); };
+  document.body.appendChild(m);
+  m.querySelectorAll("[data-b]").forEach(el => el.onclick = () => { closeModal(); buttons[+el.dataset.b][1](); });
+}
+function closeModal() { const m = $("#modal"); if (m) m.remove(); }
+function toast(t) {
+  const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
 }
 
 // tanlangan narx: raqam, "0" = narxsiz, "" = hali tayyor emas
@@ -144,32 +219,40 @@ function priceValue() {
   if ($("#nonarx") && $("#nonarx").checked) return "0";
   return $("#price") ? $("#price").value.replace(/\D/g, "") : "";
 }
-const ready = () => !!(chosen && priceValue());
-
-function toggleMain() {
-  if (!tg) return;
-  tg.MainButton.setText("Post tayyorlash");
-  ready() ? tg.MainButton.show() : tg.MainButton.hide();
-}
 
 const BOT = "mestuz_tayyor_post_bot";
-function send() {
-  const narx = priceValue();
-  if (!narx) return;
+const WORKER = "https://mest-tayyor-post.xudoyqulovbaxrom54.workers.dev";
+async function send(items, alohida) {
+  const done = () => { SAVAT = []; chosen = null; cartBar(); };
   // Bot ichidagi «📦 Katalog» tugmasidan ochilgan bo'lsa — to'g'ridan-to'g'ri botga yuboriladi
   if (tg && tg.initData && !(tg.initDataUnsafe && tg.initDataUnsafe.query_id)) {
     tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success");
-    return tg.sendData(JSON.stringify({id: chosen.id, narx: Number(narx)}));
+    const data = items.length === 1 ? {id: items[0].id, narx: Number(items[0].narx)}
+      : {items: items.map(x => ({id: x.id, narx: Number(x.narx)})), alohida};
+    done();
+    return tg.sendData(JSON.stringify(data));
   }
-  // Brauzerdan: bot tovar va narx bilan ochiladi, «Start» bosilsa post keladi
-  const link = "https://t.me/" + BOT + "?start=p_" + chosen.id.slice(0, 8) + "_" + narx;
-  $("#msg").innerHTML = '<div class="msg">Telegram ochilyapti. Botda <b>«Start»</b> (yoki «Запустить») tugmasini bosing, post keladi.</div>';
+  // Brauzerdan: bot savat bilan ochiladi, «Start» bosilsa post keladi
+  let start;
+  if (items.length === 1) start = "p_" + items[0].id.slice(0, 8) + "_" + items[0].narx;
+  else {
+    const kod = "m" + (alohida ? "a" : "j") + "_" + items.map(x => x.id.slice(0, 8) + Number(x.narx).toString(36)).join("-");
+    if (kod.length <= 64) start = kod;
+    else {
+      try {
+        const r = await fetch(WORKER + "/savat", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({kod})});
+        start = "s_" + (await r.json()).id;
+      } catch (e) { return toast("Internet xatosi, qaytadan urinib ko'ring."); }
+    }
+  }
+  done(); render();
+  modal(`<h3>Telegram ochilyapti</h3><p>Botda <b>«Start»</b> (yoki «Запустить») tugmasini bosing — post keladi.</p>`, [["Yaxshi", () => {}]]);
+  const link = "https://t.me/" + BOT + "?start=" + start;
   if (tg && tg.openTelegramLink) tg.openTelegramLink(link); else location.href = link;
 }
 
 if (tg) {
-  tg.MainButton.onClick(send);
-  tg.BackButton.onClick(() => { if (chosen) { chosen = null; tg.MainButton.hide(); } else path.pop(); render(); });
+  tg.BackButton.onClick(() => { if ($("#modal")) return closeModal(); if (chosen) chosen = null; else path.pop(); render(); });
 }
 $("#q").oninput = () => { chosen = null; render(); };
 

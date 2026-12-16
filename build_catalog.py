@@ -103,7 +103,8 @@ def posts(items):
         if (p.get("status") or "published") != "published":
             continue
         imgs = [(i if i.startswith("http") else BASE + i) for i in (p.get("images") or [])[:10]]
-        out[p["id"][:8]] = {"id": p["id"], "cap": caption(p), "imgs": imgs}
+        top = [f"{k}: {v}".strip() for k, v in (p.get("specs") or {}).items() if str(v).strip()][:4]
+        out[p["id"][:8]] = {"id": p["id"], "t": p.get("title") or "", "top": top, "cap": caption(p), "imgs": imgs}
     return out
 
 
