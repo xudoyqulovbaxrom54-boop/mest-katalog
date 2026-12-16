@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>MEST.UZ Tayyor post</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; }
+  input { font-family: inherit; outline: none; }
+  main { padding: 16px 14px 96px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .tile { display: flex; flex-direction: column; cursor: pointer; transition: transform .15s; overflow: hidden; }
+  .tile:active, .row:active, .btn:active { transform: scale(.97); }
+  .tile .ph { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .tile img { width: 100%; height: 100%; object-fit: contain; }
+  .tile .tt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .row { cursor: pointer; transition: transform .15s; }
+  .card .hero { display: flex; justify-content: center; }
+  .card .hero img { max-width: 100%; max-height: 240px; object-fit: contain; }
+  label { display: block; }
+  input.price { width: 100%; }
+  .btn { display: block; width: 100%; border: 0; cursor: pointer; }
+  .btn[disabled] { opacity: .4; }
+  .empty { text-align: center; margin-top: 64px; }
+
+  body { background: linear-gradient(160deg, #1e3cff 0%, #6a2cff 55%, #b02cff 100%) fixed; color: #fff; min-height: 100vh; }
+  header { background: rgba(20,10,80,.35); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); padding: 14px 16px 16px; border-bottom: 4px solid rgba(255,255,255,.9); color: #fff; }
+  .brand { font-weight: 900; font-size: 22px; text-transform: uppercase; letter-spacing: 1px; } .brand span { color: rgba(255,255,255,.75) !important; font-weight: 500 !important; text-transform: none; }
+  .crumb { font-size: 13px; color: rgba(255,255,255,.75); margin-top: 2px; } .crumb b { font-weight: 800; color: #fff; }
+  input.search { width: 100%; margin-top: 10px; height: 46px; border: 3px solid #fff; border-radius: 0; background: rgba(255,255,255,.15); color: #fff; padding: 0 14px; font-size: 15px; font-weight: 600; } input.search::placeholder { color: rgba(255,255,255,.7); }
+  h1 { font-size: 30px; font-weight: 800; margin: 6px 4px 16px; }
+  .list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 108px; }
+  .row .ic { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.18); display: grid; place-items: center; } .row .ic img { width: 28px; height: 28px; } .row .nm { font-weight: 700; font-size: 14px; line-height: 1.25; } .row .n { font-size: 12px; color: rgba(255,255,255,.75); margin-top: auto; } .row .n::after { content: " ta tovar"; }
+  .tile { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 20px; padding: 8px; }
+  .tile .ph { background: #fff; border-radius: 14px; } .tile .tt { font-size: 13px; font-weight: 600; padding: 8px 4px 0; line-height: 1.3; }
+  .tile .pr { margin-top: auto; padding: 6px 4px 4px; font-weight: 800; font-size: 15px; }
+  .card { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 24px; padding: 16px; }
+  .card .hero { background: #fff; border-radius: 18px; padding: 16px; } .card h2 { font-size: 22px; font-weight: 800; margin: 14px 0 6px; } .card .pr { color: rgba(255,255,255,.8); }
+  label { font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
+  label.nonarx { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 14px 0 0; cursor: pointer; }
+  label.nonarx input { width: 22px; height: 22px; accent-color: #fff; }
+  input.price:disabled { opacity: .4; }
+  input.price { height: 56px; border-radius: 9999px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.18); color: #fff; font-size: 24px; font-weight: 800; padding: 0 22px; }
+  input.price::placeholder { color: rgba(255,255,255,.55); }
+  .btn { margin-top: 14px; height: 54px; border-radius: 9999px; background: #fff; color: #4b2cff; font-size: 17px; font-weight: 800; }
+  .msg { margin-top: 12px; padding: 12px; border-radius: 16px; background: rgba(0,0,0,.2); } .empty { color: rgba(255,255,255,.8); }
+
+  .acts { display: flex; gap: 10px; margin-top: 16px; } .acts .btn { margin-top: 0; flex: 1; } .acts .plus { flex: 0 0 64px; font-size: 22px; background: rgba(255,255,255,.22); color: #fff; border: 1px solid rgba(255,255,255,.5); }
+  .hint { font-size: 12px; color: rgba(255,255,255,.75); margin-top: 8px; }
+  #cart { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 5; display: none; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: 9999px; background: rgba(20,10,80,.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+  #cart span { flex: 1; font-size: 15px; } #cart button { border: 0; border-radius: 9999px; padding: 10px 14px; font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer; }
+  #cartOpen { background: rgba(255,255,255,.2); color: #fff; } #cartGo { background: #fff; color: #4b2cff; }
+  #modal { position: fixed; inset: 0; z-index: 10; background: rgba(10,5,40,.55); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+  #modal .box { width: 100%; max-width: 520px; background: #fff; color: #16133a; border-radius: 24px; padding: 20px; max-height: 85vh; overflow: auto; }
+  #modal h3 { margin: 0 0 10px; font-size: 20px; } #modal p { margin: 0; color: #4a4670; line-height: 1.45; }
+  #modal .mb { display: flex; gap: 10px; margin-top: 18px; } #modal .mb button { flex: 1; height: 50px; border: 0; border-radius: 9999px; font-weight: 700; font-size: 16px; font-family: inherit; cursor: pointer; background: #ecebff; color: #4b2cff; }
+  #modal .mb button:last-child { background: linear-gradient(135deg, #1e3cff, #8a2cff); color: #fff; }
+  .clist .ci { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eee; } .ci img { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; background: #f4f4f8; }
+  .ci .tt { font-size: 14px; font-weight: 600; } .ci .pr { font-size: 13px; color: #6a6690; } .ci button { margin-left: auto; border: 0; background: #ffe8ec; color: #d0103a; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; }
+  .toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 20; background: #16133a; color: #fff; padding: 10px 16px; border-radius: 9999px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  main { padding-bottom: 110px !important; }
+
+  body { background: #0e0e12 !important; }
+  header { background: rgba(14,14,18,.85) !important; border-bottom: 1px solid #26262e !important; }
+  input.search { border: 1px solid #33333d !important; background: #1a1a21 !important; border-radius: 9999px !important; }
+  .list { grid-template-columns: 1fr !important; gap: 10px !important; }
+  .row { flex-direction: row !important; align-items: center; min-height: 76px !important; background: linear-gradient(90deg, #4b2cff, #9b2cff) !important; border: 0 !important; border-radius: 18px !important; gap: 14px !important; }
+  .row .ic { width: 48px !important; height: 48px !important; background: rgba(255,255,255,.2) !important; border-radius: 14px; display: grid; place-items: center; }
+  .row .ic img { width: 30px; height: 30px; } .row .nm { flex: 1; font-size: 16px !important; } .row .n { margin: 0 !important; }
+  .row:nth-child(3n+2) { background: linear-gradient(90deg, #ff3d7f, #ff7a2c) !important; }
+  .row:nth-child(3n+3) { background: linear-gradient(90deg, #00a6ff, #3d4bff) !important; }
+  .grid { grid-template-columns: 1fr !important; gap: 16px !important; }
+  .tile { background: #1a1a21 !important; border: 0 !important; border-radius: 22px !important; padding: 0 !important; }
+  .tile .ph { background: #fff !important; border-radius: 22px 22px 0 0 !important; aspect-ratio: 4/3 !important; }
+  .tile .tt { font-size: 16px !important; padding: 12px 16px 0 !important; }
+  .tile .pr { font-size: 20px !important; padding: 6px 16px 16px !important; color: #b9a8ff !important; }
+  .card { background: #1a1a21 !important; border: 0 !important; }
+  .btn { background: linear-gradient(90deg, #4b2cff, #9b2cff) !important; color: #fff !important; }
+  .acts .plus { background: #26262e !important; border: 0 !important; }
+  input.price { background: #0e0e12 !important; border: 1px solid #33333d !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">MEST.UZ <span style="color:var(--muted);font-weight:400">Tayyor post</span></div>
+  <div class="crumb" id="crumb"></div>
+  <input class="search" id="q" placeholder="Qidirish: GW40, лебедка, весы…" autocomplete="off">
+</header>
+<main id="main"><div class="empty">Yuklanmoqda…</div></main>
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) {
+  tg.ready(); tg.expand();
+  
+  try { const bg = "#1e3cff"; tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
+}
+let ALL = [], path = [], chosen = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm" : "";
+
+// Bitta variantli darajalarni o'tkazib yuborib, joriy darajani topadi
+function level(items, path) {
+  let cur = items, lv = 0, i = 0, names = [];
+  while (lv < 3) {
+    const opts = [...new Set(cur.map(p => p.p[lv]))];
+    if (opts.length === 1) { names.push(opts[0]); lv++; continue; }
+    if (i >= path.length) return {names, cur, lv, opts};
+    names.push(path[i]); cur = cur.filter(p => p.p[lv] === path[i]); i++; lv++;
+  }
+  return {names, cur, lv: 3, opts: null};
+}
+
+const ICON = {"Запчасти для рохлей и техники": "uix:bolt-and-nut", "Гидравлические тележки (рохли)": "iconoven:pallet-jack", "Штабелеры и подъёмные столы": "uix:forklift", "Крановые весы": "mdi:weight-kilogram", "Лебёдки и тельферы": "uix:pulley-block", "Станки для гибки арматуры и хомутов": "hugeicons:bend-tool", "Станки для резки арматуры": "iconoven:bolt-cutter", "Правильно-отрезные станки": "iconoven:rebar", "Дизельные генераторы": "uix:diesel-generator", "Бензиновые генераторы": "energy-icons:generator-48", "Мотопомпы": "material-symbols:water-pump", "Виброплиты и вибротрамбовки": "uix:concrete-finisher", "Виброрейки": "tabler:trowel"};
+const icon = o => `<img alt="" src="https://api.iconify.design/${(ICON[o] || "mdi:package-variant-closed").replace(":", "/")}.svg?color=%23ffffff">`;
+function render() {
+  const q = $("#q").value.trim().toLowerCase();
+  const main = $("#main");
+  if (tg) { tg.BackButton[path.length || chosen ? "show" : "hide"](); }
+  cartBar();
+  if (chosen) return renderCard();
+  if (q) {
+    const found = ALL.filter(p => p.t.toLowerCase().includes(q));
+    $("#crumb").innerHTML = "Qidiruv: " + found.length + " ta";
+    main.innerHTML = found.length ? '<div class="grid">' + found.map(item).join("") + "</div>" : '<div class="empty">Topilmadi</div>';
+    return bindItems(found);
+  }
+  const L = level(ALL, path);
+  $("#crumb").innerHTML = L.names.length ? L.names.map(n => "<b>" + esc(n) + "</b>").join(" › ") : ALL.length + " ta tovar";
+  const head = L.names.length ? "" : "<h1>Turkumni tanlang</h1>";
+  if (L.opts) {
+    main.innerHTML = head + '<div class="list">' + L.opts.map(o => {
+      const n = L.cur.filter(p => p.p[L.lv] === o).length;
+      return `<div class="row" data-o="${esc(o)}"><span class="ic">${icon(o)}</span><span class="nm">${esc(o)}</span><span class="n">${n}</span></div>`;
+    }).join("") + "</div>";
+    main.querySelectorAll("[data-o]").forEach(el => el.onclick = () => { path.push(el.dataset.o); render(); scrollTo(0, 0); });
+  } else {
+    main.innerHTML = '<div class="grid">' + L.cur.map(item).join("") + "</div>";
+    bindItems(L.cur);
+  }
+}
+
+const item = p => `<div class="tile" data-id="${p.id}"><div class="ph"><img loading="lazy" src="${esc(p.img)}" alt=""></div>
+  <div class="tt">${esc(p.t)}</div><div class="pr">${fmt(p.narx)}</div></div>`;
+
+function bindItems(list) {
+  $("#main").querySelectorAll("[data-id]").forEach(el => el.onclick = () => {
+    chosen = list.find(p => p.id === el.dataset.id); render(); scrollTo(0, 0);
+  });
+}
+
+function renderCard() {
+  const p = chosen;
+  const inCart = SAVAT.find(x => x.id === p.id);
+  $("#crumb").innerHTML = "<b>Narx yozing</b>";
+  $("#main").innerHTML = `<div class="card"><div class="hero"><img src="${esc(p.img)}" alt=""></div><h2>${esc(p.t)}</h2>
+    <div class="pr">Saytdagi narx: ${fmt(p.narx) || "—"}</div>
+    <label>Mijozga aytiladigan narx (so'm)</label>
+    <input class="price" id="price" inputmode="numeric" placeholder="12 500 000" value="${inCart && inCart.narx !== "0" ? inCart.narx.replace(/\B(?=(\d{3})+(?!\d))/g, " ") : ""}">
+    <label class="nonarx"><input type="checkbox" id="nonarx" ${inCart && inCart.narx === "0" ? "checked" : ""}> Narx qo'ymayman (postda narx yozilmaydi)</label>
+    <div class="acts"><button class="btn plus" id="plus" title="Yana tovar qo'shish">➕</button>
+      <button class="btn" id="go">📤 Post tayyorlash</button></div>
+    <div class="hint">➕ — bu tovarni savatga qo'shib, yana boshqa tovar tanlash</div>
+    <div id="msg"></div></div>`;
+  const inp = $("#price"), no = $("#nonarx");
+  inp.disabled = no.checked;
+  const upd = () => { $("#go").disabled = $("#plus").disabled = !priceValue(); };
+  inp.oninput = () => { const d = inp.value.replace(/\D/g, ""); inp.value = d.replace(/\B(?=(\d{3})+(?!\d))/g, " "); upd(); };
+  no.onchange = () => { inp.disabled = no.checked; if (no.checked) inp.value = ""; else inp.focus(); upd(); };
+  $("#plus").onclick = () => { if (!addCurrent()) return; chosen = null; $("#q").value = ""; render(); scrollTo(0, 0); toast("✅ Savatga qo'shildi. Endi keyingi tovarni tanlang."); };
+  $("#go").onclick = () => { if (addCurrent()) startSend(); };
+  if (!inCart) inp.focus();
+  upd();
+}
+
+// ---------- savat ----------
+let SAVAT = [];
+const MAX = 10;
+function addCurrent() {
+  const narx = priceValue();
+  if (!chosen || !narx) return false;
+  const old = SAVAT.find(x => x.id === chosen.id);
+  if (old) old.narx = narx;
+  else {
+    if (SAVAT.length >= MAX) { toast("Bitta postga ko'pi bilan " + MAX + " ta tovar sig'adi."); return false; }
+    SAVAT.push({id: chosen.id, t: chosen.t, img: chosen.img, narx});
+  }
+  cartBar();
+  return true;
+}
+function cartBar() {
+  let bar = $("#cart");
+  if (!bar) { bar = document.createElement("div"); bar.id = "cart"; document.body.appendChild(bar); }
+  if (!SAVAT.length || chosen) { bar.style.display = "none"; return; }
+  bar.style.display = "flex";
+  bar.innerHTML = `<span>🧺 <b>${SAVAT.length} ta tovar</b></span><button id="cartOpen">Ko'rish</button><button id="cartGo">📤 Post tayyorlash</button>`;
+  $("#cartOpen").onclick = showCart;
+  $("#cartGo").onclick = startSend;
+}
+function showCart() {
+  const rows = SAVAT.map((x, i) => `<div class="ci"><img src="${esc(x.img)}" alt=""><div><div class="tt">${i + 1}. ${esc(x.t)}</div>
+    <div class="pr">${x.narx === "0" ? "narxsiz" : fmt(x.narx)}</div></div><button data-del="${i}">✕</button></div>`).join("");
+  modal(`<h3>🧺 Savat — ${SAVAT.length} ta tovar</h3><div class="clist">${rows}</div>`,
+    [["➕ Yana qo'shish", () => {}], ["📤 Post tayyorlash", startSend]]);
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { SAVAT.splice(+b.dataset.del, 1); closeModal(); cartBar(); if (SAVAT.length) showCart(); });
+}
+function startSend() {
+  if (!SAVAT.length) return;
+  if (SAVAT.length === 1) return send(SAVAT, true);
+  if (SAVAT.every(x => x.narx === "0")) return send(SAVAT, true);
+  modal(`<h3>Narxni qanday yozay?</h3><p>Har bir tovarning narxini <b>alohida</b> yozaymi?<br><br>
+    «Yo'q» desangiz, hammasi qo'shilib, faqat <b>umumiy narx</b> yoziladi:
+    <b>${fmt(SAVAT.reduce((a, x) => a + Number(x.narx), 0))}</b></p>`,
+    [["Ha, alohida", () => send(SAVAT, true)], ["Yo'q, umumiy", () => send(SAVAT, false)]]);
+}
+
+// ---------- oyna va xabar ----------
+function modal(html, buttons) {
+  closeModal();
+  const m = document.createElement("div"); m.id = "modal";
+  m.innerHTML = `<div class="box">${html}<div class="mb">${buttons.map((b, i) => `<button data-b="${i}">${b[0]}</button>`).join("")}</div></div>`;
+  m.onclick = e => { if (e.target === m) closeModal(); };
+  document.body.appendChild(m);
+  m.querySelectorAll("[data-b]").forEach(el => el.onclick = () => { closeModal(); buttons[+el.dataset.b][1](); });
+}
+function closeModal() { const m = $("#modal"); if (m) m.remove(); }
+function toast(t) {
+  const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+
+// tanlangan narx: raqam, "0" = narxsiz, "" = hali tayyor emas
+function priceValue() {
+  if ($("#nonarx") && $("#nonarx").checked) return "0";
+  return $("#price") ? $("#price").value.replace(/\D/g, "") : "";
+}
+
+const BOT = "mestuz_tayyor_post_bot";
+const WORKER = "https://mest-tayyor-post.xudoyqulovbaxrom54.workers.dev";
+async function send(items, alohida) {
+  const done = () => { SAVAT = []; chosen = null; cartBar(); };
+  // Bot ichidagi «📦 Katalog» tugmasidan ochilgan bo'lsa — to'g'ridan-to'g'ri botga yuboriladi
+  if (tg && tg.initData && !(tg.initDataUnsafe && tg.initDataUnsafe.query_id)) {
+    tg.HapticFeedback && tg.HapticFeedback.notificationOccurred("success");
+    const data = items.length === 1 ? {id: items[0].id, narx: Number(items[0].narx)}
+      : {items: items.map(x => ({id: x.id, narx: Number(x.narx)})), alohida};
+    done();
+    return tg.sendData(JSON.stringify(data));
+  }
+  // Brauzerdan: bot savat bilan ochiladi, «Start» bosilsa post keladi
+  let start;
+  if (items.length === 1) start = "p_" + items[0].id.slice(0, 8) + "_" + items[0].narx;
+  else {
+    const kod = "m" + (alohida ? "a" : "j") + "_" + items.map(x => x.id.slice(0, 8) + Number(x.narx).toString(36)).join("-");
+    if (kod.length <= 64) start = kod;
+    else {
+      try {
+        const r = await fetch(WORKER + "/savat", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({kod})});
+        start = "s_" + (await r.json()).id;
+      } catch (e) { return toast("Internet xatosi, qaytadan urinib ko'ring."); }
+    }
+  }
+  done(); render();
+  modal(`<h3>Telegram ochilyapti</h3><p>Botda <b>«Start»</b> (yoki «Запустить») tugmasini bosing — post keladi.</p>`, [["Yaxshi", () => {}]]);
+  const link = "https://t.me/" + BOT + "?start=" + start;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(link); else location.href = link;
+}
+
+if (tg) {
+  tg.BackButton.onClick(() => { if ($("#modal")) return closeModal(); if (chosen) chosen = null; else path.pop(); render(); });
+}
+$("#q").oninput = () => { chosen = null; render(); };
+
+fetch("../catalog.json?v=" + Date.now()).then(r => { if (!r.ok) throw new Error("Katalog yuklanmadi"); return r.json(); })
+  .then(j => { ALL = j; render(); })
+  .catch(e => { $("#main").innerHTML = '<div class="empty">' + esc(e.message) + "</div>"; });
+</script>
+</body>
+</html>
