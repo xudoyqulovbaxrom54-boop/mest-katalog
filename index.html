@@ -81,13 +81,41 @@
   .crumb, .crumb b { color: rgba(255,255,255,.85) !important; }
   /* turkum tugmalari — F uslubida */
   .list { grid-template-columns: 1fr !important; gap: 10px !important; }
-  .row { flex-direction: row !important; align-items: center; min-height: 76px !important; background: linear-gradient(90deg, #4b2cff, #9b2cff) !important; border: 0 !important; border-radius: 18px !important; gap: 14px !important; }
+  .row { flex-direction: row !important; align-items: center; min-height: 76px !important; background: linear-gradient(110deg, #1e3cff 0%, #5a2cff 45%, #8a2cff 55%, #1e3cff 100%) !important; background-size: 250% 100% !important; border: 0 !important; border-radius: 18px !important; gap: 14px !important; }
   .row .ic { width: 48px !important; height: 48px !important; background: rgba(255,255,255,.2) !important; border-radius: 14px; display: grid; place-items: center; }
   .row .ic img { width: 30px; height: 30px; } .row .nm { flex: 1; font-size: 16px !important; } .row .n { margin: 0 !important; }
-  .row:nth-child(3n+2) { background: linear-gradient(90deg, #ff3d7f, #ff7a2c) !important; }
-  .row:nth-child(3n+3) { background: linear-gradient(90deg, #00a6ff, #3d4bff) !important; }
   .row { color: #fff !important; box-shadow: 0 8px 20px rgba(20,20,80,.15); }
   .list { background: transparent !important; padding: 0 !important; box-shadow: none !important; display: grid !important; }
+
+  /* ---------- effektlar va animatsiyalar ---------- */
+  @keyframes upIn { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes shine { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+  @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes pop { 0% { transform: translateX(-50%) scale(.8); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+  @keyframes sheet { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(120%); } to { transform: none; } }
+  .row, .tile, .card, h1 { animation: upIn .45s cubic-bezier(.2,.8,.2,1) both; }
+  .row { transition: transform .2s, box-shadow .2s, background-position .6s; position: relative; overflow: hidden; }
+  .row:hover { background-position: 0 0 !important; box-shadow: 0 12px 28px rgba(30,60,255,.35) !important; }
+  .row:active { transform: scale(.97); }
+  .row::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent); transform: skewX(-20deg); animation: gloss 4.5s ease-in-out infinite; animation-delay: var(--d, 0s); pointer-events: none; }
+  @keyframes gloss { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+  .row .ic { animation: floaty 3s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .tile { transition: transform .2s, box-shadow .2s; }
+  .tile:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(30,60,255,.18) !important; }
+  .tile img { transition: transform .35s; } .tile:hover img { transform: scale(1.06); }
+  .card .hero img { animation: fade .5s both .1s; }
+  .btn { transition: transform .15s, box-shadow .2s, filter .2s; background-size: 200% 100% !important; }
+  .btn:not([disabled]):hover { filter: brightness(1.08); box-shadow: 0 10px 24px rgba(30,60,255,.35); }
+  .btn:active { transform: scale(.96); }
+  input.price, input.search { transition: box-shadow .2s, border-color .2s; }
+  input.price:focus { border-color: #1e3cff !important; box-shadow: 0 0 0 4px rgba(30,60,255,.15); }
+  input.search:focus { box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
+  #cart { animation: slideUp .35s cubic-bezier(.2,.8,.2,1); }
+  #modal { animation: fade .2s both; } #modal .box { animation: sheet .3s cubic-bezier(.2,.8,.2,1) both; }
+  .toast { animation: pop .25s cubic-bezier(.2,.8,.2,1) both; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -280,6 +308,15 @@ if (tg) {
   tg.BackButton.onClick(() => { if ($("#modal")) return closeModal(); if (chosen) chosen = null; else path.pop(); render(); });
 }
 $("#q").oninput = () => { chosen = null; render(); };
+
+// har bir element ketma-ket chiqishi uchun kechikish
+new MutationObserver(() => {
+  document.querySelectorAll("#main .row, #main .tile").forEach((el, i) => {
+    if (el.dataset.a) return; el.dataset.a = 1;
+    el.style.animationDelay = Math.min(i, 14) * 45 + "ms";
+    el.style.setProperty("--d", (i * 0.35) % 4 + "s");
+  });
+}).observe(document.getElementById("main"), {childList: true, subtree: true});
 
 fetch("catalog.json?v=" + Date.now()).then(r => { if (!r.ok) throw new Error("Katalog yuklanmadi"); return r.json(); })
   .then(j => { ALL = j; render(); })
