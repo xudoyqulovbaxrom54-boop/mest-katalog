@@ -97,13 +97,30 @@ def caption(p, limit=990):
     return text
 
 
+SKIP = re.compile(r"артикул|модель|бренд|производител|страна|цвет|комплектац|упаковк|по каталогу|гарантия|сертификат|тип\b", re.I)
+PRIO = [r"грузоподъ[её]мн", r"мощност", r"напряжени", r"диаметр|арматур|ø", r"высот[аы] подъ[её]м", r"производительн|подач",
+        r"объ[её]м|ёмкост|емкост", r"скорост", r"длин|ширин|габарит|размер", r"вес|масс"]
+
+
+def top_specs(p, n=4):
+    """4 ta eng muhim xarakteristika: yuk ko'tarish, quvvat, kuchlanish, diametr... (artikul, model, kafolat emas)."""
+    rows = [(k, str(v).strip()) for k, v in (p.get("specs") or {}).items() if str(v).strip() and not SKIP.search(k)]
+    def rank(kv):
+        for i, rx in enumerate(PRIO):
+            if re.search(rx, kv[0], re.I):
+                return i
+        return len(PRIO)
+    rows.sort(key=rank)  # barqaror saralash: bir xil darajada kartochkadagi tartib saqlanadi
+    return [f"{k}: {v}" for k, v in rows[:n]]
+
+
 def posts(items):
     out = {}
     for p in items:
         if (p.get("status") or "published") != "published":
             continue
         imgs = [(i if i.startswith("http") else BASE + i) for i in (p.get("images") or [])[:10]]
-        top = [f"{k}: {v}".strip() for k, v in (p.get("specs") or {}).items() if str(v).strip()][:4]
+        top = top_specs(p)
         out[p["id"][:8]] = {"id": p["id"], "t": p.get("title") or "", "top": top, "cap": caption(p), "imgs": imgs}
     return out
 
