@@ -121,6 +121,20 @@ async function deliver(env, chat, id8, price) {
   return tg(env, "sendMessage", { chat_id: chat, text: "✅ Tayyor. Postni mijozga yuborishingiz mumkin.", reply_markup: keyboard() });
 }
 
+// Rahbarga xabar: qaysi sotuvchi qaysi tovarga post tayyorladi (2026-12-19, Baxrom)
+async function report(env, from, wanted) {
+  if (String(from.id) === String(env.OWNER_ID || OWNER)) return;
+  try {
+    const all = await posts();
+    const who = [from.first_name, from.last_name].filter(Boolean).join(" ") + (from.username ? ` (@${from.username})` : "");
+    const fmt = n => n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm" : "narxsiz";
+    const lines = wanted.slice(0, 10).map((w, i) => `${i + 1}. ${(all[w.id8] || {}).t || w.id8} — ${fmt(w.narx)}`);
+    const t = new Date(Date.now() + 5 * 3600e3).toISOString().slice(11, 16);
+    await tg(env, "sendMessage", { chat_id: env.OWNER_ID || OWNER, disable_web_page_preview: true,
+      text: `📤 ${who} post tayyorladi (${t}):\n` + lines.join("\n") });
+  } catch (e) { /* xabar yuborilmasa ham post ishlayveradi */ }
+}
+
 async function askAccess(env, msg) {
   const u = msg.from || {};
   const who = [u.first_name, u.last_name].filter(Boolean).join(" ") + (u.username ? ` (@${u.username})` : "");
@@ -156,20 +170,29 @@ async function handle(env, upd) {
   if (msg.web_app_data) {
     let d = {};
     try { d = JSON.parse(msg.web_app_data.data); } catch (e) {}
-    if (Array.isArray(d.items)) return deliverMany(env, msg.chat.id,
-      d.items.map(x => ({ id8: String(x.id || "").slice(0, 8), narx: Number(x.narx) || 0 })), !!d.alohida);
-    return deliver(env, msg.chat.id, String(d.id || "").slice(0, 8), Number(d.narx) || 0);
+    if (Array.isArray(d.items)) {
+      const w = d.items.map(x => ({ id8: String(x.id || "").slice(0, 8), narx: Number(x.narx) || 0 }));
+      await deliverMany(env, msg.chat.id, w, !!d.alohida);
+      return report(env, msg.from, w);
+    }
+    const w1 = { id8: String(d.id || "").slice(0, 8), narx: Number(d.narx) || 0 };
+    await deliver(env, msg.chat.id, w1.id8, w1.narx);
+    return report(env, msg.from, [w1]);
   }
   const text = (msg.text || "").trim();
   const m = text.match(/^\/start\s+p_([0-9a-f]{8})_(\d{1,12})$/i);
-  if (m) return deliver(env, msg.chat.id, m[1].toLowerCase(), Number(m[2]));
+  if (m) {
+    await deliver(env, msg.chat.id, m[1].toLowerCase(), Number(m[2]));
+    return report(env, msg.from, [{ id8: m[1].toLowerCase(), narx: Number(m[2]) }]);
+  }
   const sm = text.match(/^\/start\s+(m[aj]_[0-9a-z-]+|s_[0-9a-z]{6,12})$/i);
   if (sm) {
     let code = sm[1];
     if (code.startsWith("s_")) code = (await env.USERS.get("savat:" + code.slice(2), { cacheTtl: 60 })) || "";
     const many = parseMany(code);
     if (!many) return tg(env, "sendMessage", { chat_id: msg.chat.id, text: "Savat topilmadi yoki eskirgan, katalogdan qaytadan tanlang." });
-    return deliverMany(env, msg.chat.id, many.wanted, many.alohida);
+    await deliverMany(env, msg.chat.id, many.wanted, many.alohida);
+    return report(env, msg.from, many.wanted);
   }
   return tg(env, "sendMessage", { chat_id: msg.chat.id, reply_markup: keyboard(),
     text: "Pastdagi «📦 Katalog» tugmasini bosing: tovar tanlab, narx yozasiz va bot tayyor post yuboradi." });
