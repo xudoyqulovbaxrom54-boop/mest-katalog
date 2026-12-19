@@ -19,6 +19,28 @@ async function posts() {
   return cache.posts;
 }
 
+// Rasmlar har safar saytning o'zidan olinadi (2026-12-19, Baxrom: "avtomatik qilish kerak").
+// mest.uz/api/market 2 daqiqa keshlanadi; ishlamasa posts.json dagi rasmlar ishlatiladi.
+let live = { t: 0, imgs: null };
+async function liveImgs() {
+  if (!live.imgs || Date.now() - live.t > 2 * 60 * 1000) {
+    try {
+      const r = await fetch("https://mest.uz/api/market", { headers: { accept: "application/json" }, cf: { cacheTtl: 0 } });
+      const d = await r.json();
+      const m = {};
+      for (const p of d.products || []) {
+        const im = (p.images || []).map(i => (String(i).startsWith("http") ? i : "https://mest.uz" + i)).slice(0, 10);
+        if (im.length) m[String(p.id).slice(0, 8)] = im;
+      }
+      if (Object.keys(m).length) live = { t: Date.now(), imgs: m };
+    } catch (e) { /* sayt javob bermasa eski ro'yxat qoladi */ }
+  }
+  return live.imgs || {};
+}
+async function imgsOf(item) {
+  return (await liveImgs())[String(item.id || "").slice(0, 8)] || item.imgs || [];
+}
+
 async function tg(env, method, body, form) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, form
     ? { method: "POST", body: form }
@@ -40,7 +62,7 @@ async function sendPost(env, chat, item, price) {
   const form = new FormData();
   form.append("chat_id", String(chat));
   const media = [];
-  for (const [k, url] of item.imgs.slice(0, 10).entries()) {
+  for (const [k, url] of (await imgsOf(item)).slice(0, 10).entries()) {
     try {
       const r = await fetch(url);
       if (!r.ok) continue;
@@ -87,7 +109,7 @@ async function deliverMany(env, chat, wanted, alohida) {
   const media = [];
   for (const [k, x] of list.entries()) {
     try {
-      const r = await fetch(x.item.imgs[0]);
+      const r = await fetch((await imgsOf(x.item))[0]);
       if (!r.ok) continue;
       form.append("p" + k, new Blob([await r.arrayBuffer()], { type: "image/jpeg" }), k + ".jpg");
       media.push({ type: "photo", media: "attach://p" + k });
@@ -202,6 +224,10 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!env.BOT_TOKEN) return new Response("BOT_TOKEN hali kiritilmagan");
+    if (req.method !== "POST" && url.pathname === "/holat") {
+      const n = Object.keys(await liveImgs()).length;
+      return new Response(n ? `✅ Saytdan ${n} ta tovar rasmi olinmoqda` : "⚠️ Sayt javob bermadi, posts.json rasmlari ishlatiladi");
+    }
     if (req.method !== "POST" && url.pathname === "/ulash") {
       const r = await tg(env, "setWebhook", { url: url.origin + "/", secret_token: await hookSecret(env),
         allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
